@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Titration Simulator Suite</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Annotation Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Drop Animation */
+        @keyframes dropBounce {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(150px); opacity: 0; }
+        }
+        .animate-drop { animation: dropBounce 0.6s infinite linear; }
+
+        /* Smooth transitions for view switching */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="bg-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: LANDING PAGE (SELECTION SCREEN)    -->
+    <!-- ========================================== -->
+    <div id="landingPage" class="flex-1 flex flex-col items-center justify-center p-4 fade-in">
+        <div class="max-w-2xl w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-800 p-6 text-center">
+                <h1 class="text-2xl md:text-3xl font-bold text-white mb-2">Titration Simulator</h1>
+                <p class="text-slate-300 text-sm">Select an experiment to begin</p>
+            </div>
+            
+            <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Option A: Acid into Alkali -->
+                <button onclick="startExperiment('acid_to_alkali')" class="group relative flex flex-col items-center p-6 border-2 border-slate-100 rounded-xl hover:border-purple-500 hover:bg-purple-50 transition-all duration-300 text-center">
+                    <div class="h-24 w-24 bg-purple-100 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <!-- Flask Icon (Purple Liquid) -->
+                        <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 2v7.31"/><path d="M14 2v7.31"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Acid into Alkali</h3>
+                    <p class="text-xs text-slate-500">
+                        Start with <span class="font-bold text-purple-600">Base</span> in the flask.<br>
+                        Add Acid to neutralize.
+                    </p>
+                    <div class="mt-4 px-3 py-1 bg-slate-200 text-slate-600 text-[10px] font-bold uppercase rounded group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                        pH 14 &rarr; 1
+                    </div>
+                </button>
+
+                <!-- Option B: Alkali into Acid -->
+                <button onclick="startExperiment('alkali_to_acid')" class="group relative flex flex-col items-center p-6 border-2 border-slate-100 rounded-xl hover:border-red-500 hover:bg-red-50 transition-all duration-300 text-center">
+                    <div class="h-24 w-24 bg-red-100 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <!-- Flask Icon (Red Liquid) -->
+                        <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 2v7.31"/><path d="M14 2v7.31"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Alkali into Acid</h3>
+                    <p class="text-xs text-slate-500">
+                        Start with <span class="font-bold text-red-600">Acid</span> in the flask.<br>
+                        Add Base to neutralize.
+                    </p>
+                    <div class="mt-4 px-3 py-1 bg-slate-200 text-slate-600 text-[10px] font-bold uppercase rounded group-hover:bg-red-600 group-hover:text-white transition-colors">
+                        pH 1 &rarr; 14
+                    </div>
+                </button>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: SIMULATION INTERFACE               -->
+    <!-- ========================================== -->
+    <div id="simulationView" class="hidden h-full flex flex-col p-2 md:p-4 gap-3 fade-in">
+        
+        <!-- Header -->
+        <header class="bg-white p-3 rounded-lg shadow-sm border border-slate-200 flex-shrink-0 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <button onclick="goBack()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 border border-transparent hover:border-slate-200 transition-all" title="Back to Menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div>
+                    <h1 id="simTitle" class="text-lg md:text-xl font-bold text-slate-800 leading-tight">Titration</h1>
+                    <p id="simSubtitle" class="text-xs text-slate-500 hidden md:block">Experiment Details</p>
+                </div>
+            </div>
+            
+            <div class="flex gap-4 items-center bg-slate-50 px-4 py-1 rounded-lg border border-slate-100">
+                <div class="text-center">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">pH Level</div>
+                    <div id="phDisplay" class="text-2xl font-bold font-mono transition-colors duration-300">7.00</div>
+                </div>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <div class="text-center">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Vol Added</div>
+                    <div class="text-2xl font-bold font-mono text-slate-700">
+                        <span id="volDisplay">0.0</span><span class="text-xs text-slate-400 ml-1">mL</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col md:flex-row gap-3 min-h-0">
+            
+            <!-- LEFT PANEL: Visuals & Controls -->
+            <section class="flex flex-col gap-3 w-full md:w-1/3 min-w-[300px]">
+                
+                <!-- Visual Card -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200 flex-1 relative overflow-hidden flex flex-col">
+                    <div class="absolute top-2 left-2 z-10">
+                        <span id="colorLabel" class="px-2 py-1 rounded text-[10px] text-white font-bold shadow-sm transition-colors duration-300 uppercase tracking-wide">
+                            Neutral
+                        </span>
+                    </div>
+                    
+                    <!-- SVG Container -->
+                    <div class="flex-1 w-full flex items-center justify-center p-2">
+                        <svg viewBox="0 0 200 350" class="h-full w-auto max-h-[400px]" preserveAspectRatio="xMidYMid meet">
+                            <defs>
+                                <clipPath id="flask-clip">
+                                    <path d="M 75 140 L 75 180 L 30 290 Q 25 300 40 300 L 160 300 Q 175 300 170 290 L 125 180 L 125 140 Z" />
+                                </clipPath>
+                            </defs>
+
+                            <!-- Dropper -->
+                            <g transform="translate(0, 10)">
+                                <path d="M 90 40 Q 85 20 100 20 Q 115 20 110 40 L 110 50 L 90 50 Z" fill="#334155" />
+                                <rect x="92" y="50" width="16" height="60" fill="rgba(230,220,255,0.4)" stroke="#94a3b8" stroke-width="1" />
+                                <!-- Drop Animation -->
+                                <circle id="animatingDrop" cx="100" cy="110" r="4" fill="#cbd5e1" class="hidden" />
+                            </g>
+
+                            <!-- Liquid Group -->
+                            <g clip-path="url(#flask-clip)">
+                                <rect x="0" y="0" width="200" height="350" fill="rgba(240,245,255,0.2)" />
+                                <!-- Liquid Rect -->
+                                <rect id="liquidRect" x="0" y="260" width="200" height="40" fill="#cccccc" class="transition-all duration-300 ease-out" opacity="0.85" />
+                                <!-- Bubbles -->
+                                <circle cx="60" cy="280" r="2" fill="white" opacity="0.3" />
+                                <circle cx="140" cy="290" r="3" fill="white" opacity="0.3" />
+                            </g>
+
+                            <!-- Flask Outline -->
+                            <path d="M 75 140 L 75 180 L 30 290 Q 25 300 40 300 L 160 300 Q 175 300 170 290 L 125 180 L 125 140" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" />
+                            <ellipse cx="100" cy="140" rx="25" ry="5" fill="none" stroke="#64748b" stroke-width="2" />
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="bg-white rounded-lg shadow-sm border border-slate-200 p-3 flex-shrink-0">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="addLiquid(0.5)" class="px-3 py-2 border border-slate-300 rounded hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                            + Drop (0.5)
+                        </button>
+                        <button onclick="addLiquid(5)" class="px-3 py-2 border border-slate-300 rounded hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                            + Burst (5.0)
+                        </button>
+                        <button id="btnSlow" onclick="toggleAuto('slow')" class="px-3 py-2 border border-slate-300 rounded hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                            Auto Slow
+                        </button>
+                        <button id="btnFast" onclick="toggleAuto('fast')" class="px-3 py-2 border border-slate-300 rounded hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                            Auto Fast
+                        </button>
+                        <button onclick="resetSimulation()" class="col-span-2 mt-1 py-2 bg-slate-50 text-slate-600 border border-slate-200 rounded hover:bg-slate-100 text-xs font-bold flex justify-center items-center gap-2">
+                            Reset Experiment
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Graph -->
+            <section class="flex-1 bg-white rounded-lg shadow-sm border border-slate-200 flex flex-col min-h-0">
+                <div class="p-3 border-b border-slate-100 flex justify-between items-center">
+                    <span class="font-bold text-slate-800 text-sm">Titration Curve</span>
+                    <span id="reactionEquation" class="text-[10px] font-mono bg-slate-100 px-2 py-1 rounded text-slate-500">Reaction</span>
+                </div>
+                
+                <!-- Chart Container -->
+                <div class="flex-1 relative min-h-0 w-full p-2">
+                    <canvas id="titrationChart"></canvas>
+                </div>
+                
+                <div id="observationText" class="p-2 bg-slate-50 border-t border-slate-100 text-xs text-slate-500 text-center">
+                    Observation text...
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Logic Script -->
+    <script>
+        // --- Global State ---
+        let currentMode = ''; // 'acid_to_alkali' or 'alkali_to_acid'
+        let currentVolAdded = 0;
+        let chart = null;
+        let autoInterval = null;
+        let autoMode = null;
+
+        // Constants
+        const CONC_INITIAL = 0.1; // Concentration of liquid in flask
+        const VOL_INITIAL = 25;   // Volume in flask (mL)
+        const CONC_ADDED = 0.1;   // Concentration of liquid in dropper
+
+        // --- Navigation Functions ---
+
+        function startExperiment(mode) {
+            currentMode = mode;
+            
+            // Toggle Views
+            document.getElementById('landingPage').classList.add('hidden');
+            document.getElementById('simulationView').classList.remove('hidden');
+            
+            // Setup UI Text
+            const title = document.getElementById('simTitle');
+            const sub = document.getElementById('simSubtitle');
+            const eq = document.getElementById('reactionEquation');
+            const obs = document.getElementById('observationText');
+
+            if (mode === 'acid_to_alkali') {
+                title.innerText = "Titration: Acid into Alkali";
+                sub.innerText = "Dropping HCl (Acid) into NaOH (Base)";
+                eq.innerHTML = "NaOH + HCl &rarr; NaCl + H₂O";
+                obs.innerText = "Observation: pH starts high (14), drops rapidly at 25mL, then flattens at pH 1.";
+            } else {
+                title.innerText = "Titration: Alkali into Acid";
+                sub.innerText = "Dropping NaOH (Base) into HCl (Acid)";
+                eq.innerHTML = "HCl + NaOH &rarr; NaCl + H₂O";
+                obs.innerText = "Observation: pH starts low (1), rises rapidly at 25mL, then flattens at pH 14.";
+            }
+
+            resetSimulation();
+        }
+
+        function goBack() {
+            stopAuto();
+            document.getElementById('simulationView').classList.add('hidden');
+            document.getElementById('landingPage').classList.remove('hidden');
+        }
+
+        // --- Math Logic ---
+
+        function calculatePH(volAdded) {
+            const molesInitial = CONC_INITIAL * (VOL_INITIAL / 1000);
+            const molesAdded = CONC_ADDED * (volAdded / 1000);
+            const totalVolLiters = (VOL_INITIAL + volAdded) / 1000;
+            
+            let phVal;
+
+            if (currentMode === 'acid_to_alkali') {
+                // Flask: Base. Dropper: Acid.
+                if (molesInitial > molesAdded) {
+                    // Excess Base
+                    const remainingMolesBase = molesInitial - molesAdded;
+                    const concOH = remainingMolesBase / totalVolLiters;
+                    phVal = 14 - (-Math.log10(concOH));
+                } else if (molesAdded > molesInitial) {
+                    // Excess Acid
+                    const remainingMolesAcid = molesAdded - molesInitial;
+                    const concH = remainingMolesAcid / totalVolLiters;
+                    phVal = -Math.log10(concH);
+                } else {
+                    phVal = 7.00;
+                }
+            } else {
+                // Flask: Acid. Dropper: Base.
+                if (molesInitial > molesAdded) {
+                    // Excess Acid
+                    const remainingMolesAcid = molesInitial - molesAdded;
+                    const concH = remainingMolesAcid / totalVolLiters;
+                    phVal = -Math.log10(concH);
+                } else if (molesAdded > molesInitial) {
+                    // Excess Base
+                    const remainingMolesBase = molesAdded - molesInitial;
+                    const concOH = remainingMolesBase / totalVolLiters;
+                    phVal = 14 - (-Math.log10(concOH));
+                } else {
+                    phVal = 7.00;
+                }
+            }
+            
+            return Math.max(0, Math.min(14, phVal));
+        }
+
+        // --- Visual Logic ---
+
+        function getSolutionColor(ph) {
+            if (ph >= 11) return '#9333ea'; // Purple
+            if (ph >= 9) return '#3b82f6';  // Blue
+            if (ph >= 8) return '#0ea5e9';  // Light Blue
+            if (ph >= 6) return '#22c55e';  // Green
+            if (ph >= 4) return '#eab308';  // Yellow
+            if (ph >= 2) return '#f97316';  // Orange
+            return '#ef4444';               // Red
+        }
+
+        function getLabelText(ph) {
+            if (ph >= 11) return 'Strong Alkali';
+            if (ph >= 9) return 'Weak Alkali';
+            if (ph >= 6.5) return 'Neutral';
+            if (ph >= 2) return 'Weak Acid';
+            return 'Strong Acid';
+        }
+
+        function updateUI(ph, vol) {
+            // Text Updates
+            document.getElementById('volDisplay').innerText = vol.toFixed(1);
+            const phDisplay = document.getElementById('phDisplay');
+            phDisplay.innerText = ph.toFixed(2);
+            
+            const color = getSolutionColor(ph);
+            phDisplay.style.color = color;
+
+            // Liquid Visuals
+            const maxVol = VOL_INITIAL + 60;
+            const liquidHeight = ((VOL_INITIAL + vol) / maxVol) * 140;
+            
+            const liquidRect = document.getElementById('liquidRect');
+            liquidRect.setAttribute('fill', color);
+            liquidRect.setAttribute('height', liquidHeight);
+            liquidRect.setAttribute('y', 300 - liquidHeight);
+
+            const lbl = document.getElementById('colorLabel');
+            lbl.style.backgroundColor = color;
+            lbl.innerText = getLabelText(ph);
+
+            // Chart Updates
+            if (chart) {
+                chart.data.datasets[0].data.push({ x: vol, y: ph });
+                chart.update('none'); 
+            }
+        }
+
+        // --- Chart Setup ---
+
+        function initChart(startPH) {
+            const ctx = document.getElementById('titrationChart').getContext('2d');
+            
+            // Destroy existing chart if present
+            if (chart) {
+                chart.destroy();
+            }
+
+            const lineColor = (currentMode === 'acid_to_alkali') ? '#ef4444' : '#9333ea';
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'pH',
+                        data: [{x: 0, y: startPH}],
+                        borderColor: lineColor,
+                        backgroundColor: lineColor,
+                        borderWidth: 2,
+                        pointRadius: 2,
+                        pointHoverRadius: 5,
+                        tension: 0.3,
+                        showLine: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: { display: true, text: 'Volume Added (mL)', font: {size: 10} },
+                            min: 0,
+                            max: 60,
+                            ticks: { font: {size: 10} }
+                        },
+                        y: {
+                            title: { display: true, text: 'pH', font: {size: 10} },
+                            min: 0,
+                            max: 14,
+                            ticks: { stepSize: 2, font: {size: 10} }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    xMin: 25, xMax: 25,
+                                    borderColor: '#22c55e', borderWidth: 1, borderDash: [4, 4],
+                                    label: { content: 'Equivalence', enabled: true, position: 'start', font: {size: 9} }
+                                },
+                                line2: {
+                                    type: 'line',
+                                    yMin: 7, yMax: 7,
+                                    borderColor: '#94a3b8', borderWidth: 1, borderDash: [4, 4]
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Controls ---
+
+        function addLiquid(amount) {
+            if(currentVolAdded >= 60) { stopAuto(); return; }
+            currentVolAdded = Math.min(60, currentVolAdded + amount);
+            updateUI(calculatePH(currentVolAdded), currentVolAdded);
+        }
+
+        function toggleAuto(speed) {
+            if (autoMode === speed) { stopAuto(); return; }
+            stopAuto();
+            autoMode = speed;
+            
+            const btn = document.getElementById(speed === 'slow' ? 'btnSlow' : 'btnFast');
+            btn.classList.add('bg-slate-200', 'border-slate-400', 'text-slate-900');
+            btn.innerText = 'Stop';
+
+            const drop = document.getElementById('animatingDrop');
+            drop.classList.remove('hidden');
+            drop.classList.add('animate-drop');
+            // Drop color depends on what we are adding
+            drop.setAttribute('fill', currentMode === 'acid_to_alkali' ? '#fca5a5' : '#e9d5ff');
+
+            autoInterval = setInterval(() => addLiquid(0.5), speed === 'fast' ? 50 : 300);
+        }
+
+        function stopAuto() {
+            clearInterval(autoInterval);
+            autoInterval = null;
+            autoMode = null;
+            
+            ['btnSlow', 'btnFast'].forEach(id => {
+                const btn = document.getElementById(id);
+                btn.classList.remove('bg-slate-200', 'border-slate-400', 'text-slate-900');
+                btn.innerText = id === 'btnSlow' ? 'Auto Slow' : 'Auto Fast';
+            });
+
+            const drop = document.getElementById('animatingDrop');
+            drop.classList.add('hidden');
+            drop.classList.remove('animate-drop');
+        }
+
+        function resetSimulation() {
+            stopAuto();
+            currentVolAdded = 0;
+            
+            // Determine starting pH based on mode
+            // Acid to Alkali starts high (14). Alkali to Acid starts low (1).
+            const startPH = (currentMode === 'acid_to_alkali') ? 14.00 : 1.00;
+            
+            initChart(startPH);
+            updateUI(startPH, 0);
+        }
+    </script>
+</body>
+</html>
